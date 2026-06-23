@@ -1,0 +1,2835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuantumConnect — Quantum Design & Solutioning Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           CSS CUSTOM PROPERTIES — QUANTUM DESIGN TOKENS
+        ============================================================ */
+        :root {
+            --bg-void:        #020408;
+            --bg-deep:        #060c14;
+            --bg-surface:     #0a1628;
+            --bg-elevated:    #0f1f3a;
+            --bg-card:        #111d35;
+            --bg-hover:       #162444;
+
+            --copper-core:    #B87333;
+            --copper-bright:  #D4943A;
+            --copper-glow:    #E8A84A;
+            --copper-dim:     #7A4E22;
+            --copper-subtle:  rgba(184, 115, 51, 0.12);
+            --copper-border:  rgba(184, 115, 51, 0.35);
+            --copper-pulse:   rgba(184, 115, 51, 0.6);
+
+            --text-primary:   #F0F4FF;
+            --text-secondary: #8BA3C7;
+            --text-muted:     #4A6080;
+            --text-accent:    #D4943A;
+
+            --neon-blue:      #00D4FF;
+            --neon-purple:    #9B59FF;
+            --neon-green:     #00FF88;
+            --neon-red:       #FF4466;
+
+            --border-subtle:  rgba(139, 163, 199, 0.08);
+            --border-mid:     rgba(139, 163, 199, 0.15);
+            --border-strong:  rgba(139, 163, 199, 0.25);
+
+            --radius-sm:      6px;
+            --radius-md:      10px;
+            --radius-lg:      16px;
+            --radius-xl:      24px;
+
+            --shadow-copper:  0 0 20px rgba(184, 115, 51, 0.25), 0 0 60px rgba(184, 115, 51, 0.08);
+            --shadow-card:    0 4px 24px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.4);
+            --shadow-deep:    0 8px 48px rgba(0, 0, 0, 0.8);
+
+            --sidebar-w:      260px;
+            --header-h:       68px;
+            --transition:     all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ============================================================
+           RESET & BASE
+        ============================================================ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--copper-dim); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--copper-core); }
+
+        /* ============================================================
+           QUANTUM GRID CANVAS (Particle Background)
+        ============================================================ */
+        #quantum-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.45;
+        }
+
+        /* ============================================================
+           APP SHELL
+        ============================================================ */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* ============================================================
+           HEADER
+        ============================================================ */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: var(--header-h);
+            background: rgba(6, 12, 20, 0.92);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--copper-border);
+            box-shadow: 0 1px 0 rgba(184, 115, 51, 0.1), var(--shadow-copper);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        /* Logo */
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .logo-icon svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 8px var(--copper-core)) drop-shadow(0 0 20px rgba(184,115,51,0.4));
+            animation: logoSpin 20s linear infinite;
+        }
+
+        @keyframes logoSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+
+        .logo-primary {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--copper-glow);
+            letter-spacing: 1px;
+            text-shadow: 0 0 12px var(--copper-core);
+        }
+
+        .logo-sub {
+            font-size: 9px;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        /* Search */
+        .search-wrapper {
+            flex: 1;
+            max-width: 480px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 38px;
+            background: rgba(15, 31, 58, 0.8);
+            border: 1px solid var(--border-mid);
+            border-radius: 20px;
+            padding: 0 16px 0 42px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-input::placeholder { color: var(--text-muted); }
+
+        .search-input:focus {
+            border-color: var(--copper-border);
+            background: rgba(15, 31, 58, 1);
+            box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.12), inset 0 0 20px rgba(184,115,51,0.03);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* Header Actions */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .icon-btn:hover {
+            background: var(--copper-subtle);
+            border-color: var(--copper-border);
+            color: var(--copper-glow);
+            box-shadow: 0 0 12px rgba(184,115,51,0.2);
+        }
+
+        .notif-badge {
+            position: absolute;
+            top: 6px; right: 6px;
+            width: 8px; height: 8px;
+            background: var(--neon-red);
+            border-radius: 50%;
+            border: 2px solid var(--bg-deep);
+            animation: pulseBadge 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseBadge {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50%       { transform: scale(1.3); opacity: 0.7; }
+        }
+
+        /* Persona Switcher */
+        .persona-switcher {
+            position: relative;
+        }
+
+        .persona-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--copper-border);
+            border-radius: 24px;
+            padding: 6px 14px 6px 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .persona-btn:hover {
+            background: var(--bg-hover);
+            box-shadow: var(--shadow-copper);
+        }
+
+        .persona-avatar {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .persona-info { display: flex; flex-direction: column; text-align: left; }
+
+        .persona-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .persona-role {
+            font-size: 10px;
+            color: var(--text-muted);
+            line-height: 1;
+            margin-top: 2px;
+        }
+
+        .chevron {
+            color: var(--text-muted);
+            transition: transform 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .persona-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            min-width: 240px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--copper-border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-deep), var(--shadow-copper);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: var(--transition);
+            z-index: 2000;
+        }
+
+        .persona-dropdown.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-header {
+            padding: 14px 16px 10px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .dropdown-header span {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--copper-core);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .persona-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .persona-option:last-child { border-bottom: none; }
+
+        .persona-option:hover {
+            background: var(--copper-subtle);
+        }
+
+        .persona-option.active {
+            background: rgba(184, 115, 51, 0.15);
+        }
+
+        .persona-option .p-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .persona-option .p-details { flex: 1; }
+
+        .persona-option .p-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .persona-option .p-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .p-check {
+            color: var(--copper-glow);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .persona-option.active .p-check { opacity: 1; }
+
+        /* ============================================================
+           LAYOUT BODY
+        ============================================================ */
+        .layout-body {
+            display: flex;
+            margin-top: var(--header-h);
+            min-height: calc(100vh - var(--header-h));
+        }
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        .sidebar {
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            background: rgba(6, 12, 20, 0.85);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-subtle);
+            position: fixed;
+            top: var(--header-h);
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 24px 0;
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-section {
+            margin-bottom: 8px;
+        }
+
+        .sidebar-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            padding: 0 20px;
+            margin-bottom: 6px;
+            margin-top: 16px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-left: 3px solid transparent;
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            font-weight: 500;
+            position: relative;
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: var(--copper-subtle);
+            color: var(--text-primary);
+            border-left-color: var(--copper-dim);
+        }
+
+        .nav-item.active {
+            background: rgba(184, 115, 51, 0.15);
+            color: var(--copper-glow);
+            border-left-color: var(--copper-core);
+        }
+
+        .nav-item.active .nav-icon {
+            filter: drop-shadow(0 0 6px var(--copper-core));
+        }
+
+        .nav-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--copper-core);
+            color: var(--bg-void);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 10px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        /* Forum sub-items in sidebar */
+        .forum-sub-list {
+            padding: 4px 0;
+        }
+
+        .forum-sub-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 20px 8px 44px;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 400;
+            border-left: 3px solid transparent;
+        }
+
+        .forum-sub-item:hover {
+            color: var(--text-secondary);
+            background: var(--copper-subtle);
+        }
+
+        .forum-sub-item.active {
+            color: var(--copper-glow);
+            background: rgba(184, 115, 51, 0.1);
+            border-left-color: var(--copper-dim);
+        }
+
+        .forum-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* Sidebar footer */
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px 20px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: 0 0 6px var(--neon-green);
+            animation: statusPulse 2s ease infinite;
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* ============================================================
+           MAIN CONTENT
+        ============================================================ */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-w);
+            padding: 32px;
+            min-height: calc(100vh - var(--header-h));
+        }
+
+        /* ============================================================
+           VIEWS (Page Sections)
+        ============================================================ */
+        .view { display: none; }
+        .view.active { display: block; animation: fadeIn 0.35s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============================================================
+           WELCOME BANNER
+        ============================================================ */
+        .welcome-banner {
+            border-radius: var(--radius-xl);
+            padding: 36px 40px;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--bg-elevated) 0%, #0d1e3d 50%, var(--bg-surface) 100%);
+            border: 1px solid var(--copper-border);
+            box-shadow: var(--shadow-copper), var(--shadow-card);
+        }
+
+        .welcome-banner::before {
+            content: '';
+            position: absolute;
+            top: -50%; right: -10%;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(184,115,51,0.12) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .welcome-banner::after {
+            content: '';
+            position: absolute;
+            bottom: -30%; left: 30%;
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(0,212,255,0.05) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .banner-content { position: relative; z-index: 1; }
+
+        .banner-eyebrow {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--copper-core);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .banner-eyebrow::before {
+            content: '';
+            width: 24px; height: 1px;
+            background: var(--copper-core);
+        }
+
+        .banner-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+
+        .banner-title .highlight {
+            background: linear-gradient(135deg, var(--copper-glow), var(--copper-bright), #F0C070);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .banner-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            max-width: 560px;
+            line-height: 1.7;
+            margin-bottom: 24px;
+        }
+
+        .banner-stats {
+            display: flex;
+            gap: 32px;
+        }
+
+        .banner-stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--copper-glow);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .banner-visual {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .banner-visual svg {
+            width: 200px;
+            height: 200px;
+            animation: bannerRotate 30s linear infinite;
+        }
+
+        @keyframes bannerRotate {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        .access-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .access-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            border: 1px solid;
+        }
+
+        .pill-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+        }
+
+        /* ============================================================
+           SECTION HEADERS
+        ============================================================ */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::after {
+            content: '';
+            width: 40px; height: 2px;
+            background: linear-gradient(90deg, var(--copper-core), transparent);
+        }
+
+        .section-action {
+            font-size: 12px;
+            color: var(--copper-core);
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .section-action:hover { color: var(--copper-glow); }
+
+        /* ============================================================
+           FORUM CARDS GRID
+        ============================================================ */
+        .forum-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-bottom: 36px;
+        }
+
+        .forum-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .forum-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+
+        .forum-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--copper-border);
+            box-shadow: var(--shadow-copper), var(--shadow-card);
+            background: var(--bg-elevated);
+        }
+
+        .forum-card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .forum-icon-wrap {
+            width: 48px; height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            border: 1px solid;
+        }
+
+        .forum-card-meta { flex: 1; }
+
+        .forum-card-tag {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .forum-card-name {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .forum-card-desc {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .forum-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            margin-top: auto;
+        }
+
+        .forum-stats {
+            display: flex;
+            gap: 16px;
+        }
+
+        .forum-stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .forum-stat svg { opacity: 0.7; }
+
+        .forum-access-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 12px;
+            border: 1px solid;
+            letter-spacing: 0.5px;
+        }
+
+        .forum-latest {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .forum-latest strong {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* ============================================================
+           ACTIVITY FEED & QUICK STATS
+        ============================================================ */
+        .two-col-grid {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 24px;
+            margin-bottom: 36px;
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 18px 22px 14px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--copper-core);
+            box-shadow: 0 0 6px var(--copper-core);
+        }
+
+        /* Activity Items */
+        .activity-list { padding: 8px 0; }
+
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 22px;
+            border-bottom: 1px solid var(--border-subtle);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .activity-item:last-child { border-bottom: none; }
+
+        .activity-item:hover { background: var(--bg-hover); }
+
+        .activity-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+            border: 2px solid;
+        }
+
+        .activity-body { flex: 1; min-width: 0; }
+
+        .activity-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .activity-text strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .activity-text .forum-tag {
+            color: var(--copper-core);
+            font-weight: 500;
+        }
+
+        .activity-time {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 3px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .activity-type-icon {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
+
+        /* Quick Stats */
+        .quick-stats { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+        .stat-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            border-color: var(--copper-border);
+            box-shadow: 0 0 12px rgba(184,115,51,0.1);
+        }
+
+        .stat-icon {
+            width: 44px; height: 44px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .stat-info { flex: 1; }
+
+        .stat-num {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .stat-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .stat-trend {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .trend-up {
+            color: var(--neon-green);
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .trend-down {
+            color: var(--neon-red);
+            background: rgba(255, 68, 102, 0.1);
+        }
+
+        /* ============================================================
+           TRENDING THREADS
+        ============================================================ */
+        .threads-list { padding: 8px 0; }
+
+        .thread-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-subtle);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .thread-item:last-child { border-bottom: none; }
+        .thread-item:hover { background: var(--bg-hover); }
+
+        .thread-rank {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-muted);
+            min-width: 24px;
+            margin-top: 2px;
+        }
+
+        .thread-rank.top { color: var(--copper-core); }
+
+        .thread-body { flex: 1; min-width: 0; }
+
+        .thread-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.4;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .thread-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .thread-forum {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            border: 1px solid;
+            letter-spacing: 0.5px;
+        }
+
+        .thread-stats {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .thread-stat {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* ============================================================
+           QUANTUM DESIGN STUDIO VIEW
+        ============================================================ */
+        .studio-header {
+            margin-bottom: 28px;
+        }
+
+        .studio-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .studio-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .studio-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .studio-tool-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 28px 24px;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .studio-tool-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(184,115,51,0.08), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .studio-tool-card:hover {
+            border-color: var(--copper-border);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-copper);
+        }
+
+        .studio-tool-card:hover::before { opacity: 1; }
+
+        .tool-icon {
+            width: 64px; height: 64px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 16px;
+            border: 1px solid var(--copper-border);
+            background: var(--copper-subtle);
+            position: relative;
+            z-index: 1;
+        }
+
+        .tool-name {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tool-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tool-badge {
+            position: absolute;
+            top: 14px; right: 14px;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Circuit Visualizer */
+        .circuit-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .circuit-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-elevated);
+        }
+
+        .circuit-btn {
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid var(--border-mid);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .circuit-btn:hover {
+            border-color: var(--copper-border);
+            color: var(--copper-glow);
+            background: var(--copper-subtle);
+        }
+
+        .circuit-btn.primary {
+            background: var(--copper-core);
+            border-color: var(--copper-core);
+            color: var(--bg-void);
+        }
+
+        .circuit-btn.primary:hover {
+            background: var(--copper-bright);
+        }
+
+        .circuit-canvas-wrap {
+            padding: 24px;
+            background: var(--bg-deep);
+            min-height: 200px;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        #circuit-canvas {
+            display: block;
+        }
+
+        /* ============================================================
+           SETTINGS VIEW
+        ============================================================ */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 24px;
+        }
+
+        .settings-nav {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 12px 0;
+            height: fit-content;
+        }
+
+        .settings-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 18px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-left: 3px solid transparent;
+        }
+
+        .settings-nav-item:hover {
+            background: var(--copper-subtle);
+            color: var(--text-primary);
+        }
+
+        .settings-nav-item.active {
+            color: var(--copper-glow);
+            background: rgba(184,115,51,0.12);
+            border-left-color: var(--copper-core);
+        }
+
+        .settings-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+        }
+
+        .settings-section-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .settings-section-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 13.5px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .form-input:focus {
+            border-color: var(--copper-border);
+            box-shadow: 0 0 0 3px rgba(184,115,51,0.1);
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .toggle-row:last-child { border-bottom: none; }
+
+        .toggle-info { flex: 1; }
+
+        .toggle-label {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .toggle-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .toggle-switch {
+            width: 44px; height: 24px;
+            background: var(--border-mid);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.on {
+            background: var(--copper-core);
+            box-shadow: 0 0 8px rgba(184,115,51,0.4);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px; left: 3px;
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: white;
+            transition: var(--transition);
+        }
+
+        .toggle-switch.on::after { left: 23px; }
+
+        .btn-primary {
+            padding: 10px 24px;
+            background: var(--copper-core);
+            border: none;
+            border-radius: var(--radius-md);
+            color: var(--bg-void);
+            font-family: 'Exo 2', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary:hover {
+            background: var(--copper-bright);
+            box-shadow: 0 0 20px rgba(184,115,51,0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            padding: 10px 24px;
+            background: transparent;
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-family: 'Exo 2', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--copper-border);
+            color: var(--copper-glow);
+        }
+
+        /* ============================================================
+           FORUM DETAIL VIEW (Thread List)
+        ============================================================ */
+        .forum-detail-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .back-btn:hover {
+            border-color: var(--copper-border);
+            color: var(--copper-glow);
+        }
+
+        .forum-detail-icon {
+            width: 56px; height: 56px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            border: 2px solid;
+        }
+
+        .forum-detail-info { flex: 1; }
+
+        .forum-detail-name {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .forum-detail-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .new-thread-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--copper-core);
+            border: none;
+            border-radius: var(--radius-md);
+            color: var(--bg-void);
+            font-family: 'Exo 2', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .new-thread-btn:hover {
+            background: var(--copper-bright);
+            box-shadow: var(--shadow-copper);
+        }
+
+        .threads-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .threads-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-elevated);
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid var(--border-mid);
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--copper-subtle);
+            border-color: var(--copper-border);
+            color: var(--copper-glow);
+        }
+
+        .thread-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .thread-row:last-child { border-bottom: none; }
+        .thread-row:hover { background: var(--bg-hover); }
+
+        .thread-row-avatar {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .thread-row-content { flex: 1; min-width: 0; }
+
+        .thread-row-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .thread-row-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .thread-row-stats {
+            display: flex;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .thread-row-stat {
+            text-align: center;
+        }
+
+        .thread-row-stat-val {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .thread-row-stat-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .thread-hot-badge {
+            background: rgba(255,68,102,0.15);
+            color: var(--neon-red);
+            border: 1px solid rgba(255,68,102,0.3);
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .thread-pinned-badge {
+            background: rgba(184,115,51,0.15);
+            color: var(--copper-glow);
+            border: 1px solid var(--copper-border);
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* ============================================================
+           ACCESS DENIED STATE
+        ============================================================ */
+        .access-denied {
+            text-align: center;
+            padding: 80px 40px;
+        }
+
+        .access-denied-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            filter: grayscale(1) opacity(0.4);
+        }
+
+        .access-denied-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .access-denied-desc {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            max-width: 400px;
+            margin: 0 auto 24px;
+            line-height: 1.7;
+        }
+
+        /* ============================================================
+           NOTIFICATION PANEL
+        ============================================================ */
+        .notif-panel {
+            position: fixed;
+            top: calc(var(--header-h) + 8px);
+            right: 16px;
+            width: 340px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--copper-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-deep), var(--shadow-copper);
+            z-index: 1500;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: var(--transition);
+            overflow: hidden;
+        }
+
+        .notif-panel.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .notif-panel-header {
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .notif-panel-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .notif-clear {
+            font-size: 11px;
+            color: var(--copper-core);
+            cursor: pointer;
+        }
+
+        .notif-item {
+            display: flex;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item:hover { background: var(--bg-hover); }
+
+        .notif-item.unread { background: rgba(184,115,51,0.05); }
+
+        .notif-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+
+        .notif-content { flex: 1; }
+
+        .notif-text {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .notif-text strong { color: var(--text-primary); }
+
+        .notif-time {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-top: 3px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* ============================================================
+           TOAST NOTIFICATIONS
+        ============================================================ */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--copper-border);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            min-width: 280px;
+            max-width: 360px;
+            box-shadow: var(--shadow-deep);
+            animation: toastIn 0.3s ease;
+        }
+
+        .toast.removing { animation: toastOut 0.3s ease forwards; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to   { opacity: 0; transform: translateX(40px); }
+        }
+
+        .toast-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .toast-body { flex: 1; }
+
+        .toast-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .toast-msg {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ============================================================
+           MODAL
+        ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 4, 8, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 2500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-elevated);
+            border: 1px solid var(--copper-border);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            max-width: 560px;
+            width: 90%;
+            box-shadow: var(--shadow-deep), var(--shadow-copper);
+            transform: scale(0.95) translateY(20px);
+            transition: var(--transition);
+        }
+
+        .modal-overlay.open .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .modal-close {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-mid);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            background: rgba(255,68,102,0.15);
+            border-color: rgba(255,68,102,0.4);
+            color: var(--neon-red);
+        }
+
+        .modal-body { margin-bottom: 24px; }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        /* ============================================================
+           EMPTY STATE
+        ============================================================ */
+        .empty-state {
+            text-align: center;
+            padding: 60px 40px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-title {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        /* ============================================================
+           ROLE COLOR THEMING UTILITIES
+        ============================================================ */
+        /* Employee - Copper/Gold */
+        .role-employee { --role-color: #B87333; --role-bg: rgba(184,115,51,0.15); --role-border: rgba(184,115,51,0.4); }
+        /* Partner - Neon Blue */
+        .role-partner  { --role-color: #00D4FF; --role-bg: rgba(0,212,255,0.12); --role-border: rgba(0,212,255,0.35); }
+        /* Customer - Neon Purple */
+        .role-customer { --role-color: #9B59FF; --role-bg: rgba(155,89,255,0.12); --role-border: rgba(155,89,255,0.35); }
+        /* Student - Neon Green */
+        .role-student  { --role-color: #00FF88; --role-bg: rgba(0,255,136,0.1);  --role-border: rgba(0,255,136,0.3); }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
+        @media (max-width: 1100px) {
+            .two-col-grid { grid-template-columns: 1fr; }
+            .studio-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 860px) {
+            :root { --sidebar-w: 0px; }
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; padding: 20px 16px; }
+            .forum-grid { grid-template-columns: 1fr; }
+            .studio-grid { grid-template-columns: 1fr; }
+            .settings-grid { grid-template-columns: 1fr; }
+            .banner-visual { display: none; }
+            .banner-title { font-size: 24px; }
+            .banner-stats { gap: 20px; }
+            .logo-sub { display: none; }
+            .search-wrapper { max-width: 200px; }
+        }
+
+        /* ============================================================
+           GLITCH ANIMATION FOR HEADINGS
+        ============================================================ */
+        @keyframes glitch {
+            0%, 100% { text-shadow: 0 0 10px var(--copper-core); transform: none; }
+            92%       { text-shadow: 2px 0 8px var(--neon-blue), -2px 0 8px var(--neon-purple); transform: skewX(-0.5deg); }
+            94%       { text-shadow: -2px 0 8px var(--neon-blue), 2px 0 8px var(--neon-purple); transform: skewX(0.5deg); }
+            96%       { text-shadow: 0 0 10px var(--copper-core); transform: none; }
+        }
+
+        .glitch-text { animation: glitch 8s ease-in-out infinite; }
+
+        /* ============================================================
+           LOADING SHIMMER
+        ============================================================ */
+        @keyframes shimmer {
+            0%   { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .shimmer {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-elevated) 50%, var(--bg-card) 75%);
+            background-size: 200% auto;
+            animation: shimmer 2s linear infinite;
+        }
+
+        /* Copper line divider */
+        .copper-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--copper-core), transparent);
+            margin: 24px 0;
+            opacity: 0.4;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Quantum Particle Canvas -->
+<canvas id="quantum-canvas"></canvas>
+
+<!-- App Shell -->
+<div class="app-shell">
+
+    <!-- ================================================================
+         HEADER
+    ================================================================ -->
+    <header class="header">
+
+        <!-- Logo -->
+        <div class="logo" onclick="navigateTo('dashboard')">
+            <div class="logo-icon">
+                <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Atom nucleus -->
+                    <circle cx="20" cy="20" r="3.5" fill="#B87333"/>
+                    <circle cx="20" cy="20" r="2" fill="#E8A84A"/>
+                    <!-- Orbital rings -->
+                    <ellipse cx="20" cy="20" rx="16" ry="6" stroke="#B87333" stroke-width="1.2" fill="none" opacity="0.9"/>
+                    <ellipse cx="20" cy="20" rx="16" ry="6" stroke="#B87333" stroke-width="1.2" fill="none" opacity="0.7" transform="rotate(60 20 20)"/>
+                    <ellipse cx="20" cy="20" rx="16" ry="6" stroke="#B87333" stroke-width="1.2" fill="none" opacity="0.7" transform="rotate(120 20 20)"/>
+                    <!-- Electron dots -->
+                    <circle cx="36" cy="20" r="2" fill="#E8A84A"/>
+                    <circle cx="12.5" cy="8.6" r="2" fill="#D4943A" opacity="0.8"/>
+                    <circle cx="12.5" cy="31.4" r="2" fill="#D4943A" opacity="0.6"/>
+                </svg>
+            </div>
+            <div class="logo-text">
+                <span class="logo-primary">QuantumConnect</span>
+                <span class="logo-sub">Quantum Design Platform</span>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="search-wrapper">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="text" class="search-input" placeholder="Search threads, forums, users..." id="global-search">
+        </div>
+
+        <!-- Actions -->
+        <div class="header-actions">
+
+            <!-- Notification Bell -->
+            <button class="icon-btn" id="notif-btn" onclick="toggleNotifPanel()" title="Notifications">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <span class="notif-badge" id="notif-badge"></span>
+            </button>
+
+            <!-- Theme / Help -->
+            <button class="icon-btn" title="Help & Documentation" onclick="showToast('📚', 'Docs', 'Quantum documentation portal coming soon.')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </button>
+
+            <!-- Persona Switcher -->
+            <div class="persona-switcher">
+                <div class="persona-btn" id="persona-btn" onclick="togglePersonaDropdown()">
+                    <div class="persona-avatar" id="header-avatar"></div>
+                    <div class="persona-info">
+                        <span class="persona-name" id="header-persona-name">Alex Chen</span>
+                        <span class="persona-role" id="header-persona-role">Employee</span>
+                    </div>
+                    <svg class="chevron" id="persona-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+
+                <!-- Dropdown -->
+                <div class="persona-dropdown" id="persona-dropdown">
+                    <div class="dropdown-header">
+                        <span>Switch Persona</span>
+                    </div>
+                    <!-- Options injected by JS -->
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- Notification Panel -->
+    <div class="notif-panel" id="notif-panel">
+        <div class="notif-panel-header">
+            <span class="notif-panel-title">Notifications</span>
+            <span class="notif-clear" onclick="clearNotifications()">Mark all read</span>
+        </div>
+        <div id="notif-list"></div>
+    </div>
+
+    <!-- Layout Body -->
+    <div class="layout-body">
+
+        <!-- ============================================================
+             SIDEBAR
+        ============================================================ -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-label">Navigation</div>
+                <nav>
+                    <div class="nav-item active" id="nav-dashboard" onclick="navigateTo('dashboard')">
+                        <div class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                                <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                            </svg>
+                        </div>
+                        Dashboard
+                    </div>
+
+                    <div class="nav-item" id="nav-forums" onclick="navigateTo('forums')">
+                        <div class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                        </div>
+                        My Forums
+                        <span class="nav-badge" id="forums-count-badge">4</span>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Forum Sub-list -->
+            <div class="forum-sub-list" id="sidebar-forum-list">
+                <!-- Injected by JS -->
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-label">Tools</div>
+                <nav>
+                    <div class="nav-item" id="nav-studio" onclick="navigateTo('studio')">
+                        <div class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                        </div>
+                        Quantum Design Studio
+                    </div>
+
+                    <div class="nav-item" id="nav-settings" onclick="navigateTo('settings')">
+                        <div class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                        </div>
+                        Settings
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <div class="status-dot"></div>
+                    <span class="status-text">Quantum Network: Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ============================================================
+             MAIN CONTENT
+        ============================================================ -->
+        <main class="main-content">
+
+            <!-- ========================================================
+                 DASHBOARD VIEW
+            ======================================================== -->
+            <div class="view active" id="view-dashboard">
+
+                <!-- Welcome Banner -->
+                <div class="welcome-banner" id="welcome-banner">
+                    <div class="banner-visual">
+                        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="100" cy="100" r="80" stroke="#B87333" stroke-width="0.5" stroke-dasharray="4 6"/>
+                            <circle cx="100" cy="100" r="55" stroke="#B87333" stroke-width="0.5" stroke-dasharray="2 8"/>
+                            <circle cx="100" cy="100" r="30" stroke="#B87333" stroke-width="1" fill="none"/>
+                            <circle cx="100" cy="100" r="8" fill="#B87333" opacity="0.6"/>
+                            <line x1="100" y1="20" x2="100" y2="180" stroke="#B87333" stroke-width="0.3" opacity="0.5"/>
+                            <line x1="20" y1="100" x2="180" y2="100" stroke="#B87333" stroke-width="0.3" opacity="0.5"/>
+                            <ellipse cx="100" cy="100" rx="80" ry="30" stroke="#B87333" stroke-width="0.5" fill="none" opacity="0.4"/>
+                            <ellipse cx="100" cy="100" rx="80" ry="30" stroke="#B87333" stroke-width="0.5" fill="none" opacity="0.3" transform="rotate(60 100 100)"/>
+                            <ellipse cx="100" cy="100" rx="80" ry="30" stroke="#B87333" stroke-width="0.5" fill="none" opacity="0.3" transform="rotate(120 100 100)"/>
+                        </svg>
+                    </div>
+                    <div class="banner-content">
+                        <div class="banner-eyebrow" id="banner-eyebrow">Quantum Network Active</div>
+                        <h1 class="banner-title glitch-text" id="banner-title">Welcome back, <span class="highlight" id="banner-name">Alex Chen</span></h1>
+                        <div class="access-pills" id="access-pills"></div>
+                        <p class="banner-subtitle" id="banner-subtitle">Your quantum workspace is synchronized and ready. Explore your forum access, collaborate with your network, and design the future of quantum computing.</p>
+                        <div class="banner-stats">
+                            <div class="banner-stat">
+                                <span class="stat-value" id="stat-forums">4</span>
+                                <span class="stat-label">Forums</span>
+                            </div>
+                            <div class="banner-stat">
+                                <span class="stat-value">1,247</span>
+                                <span class="stat-label">Threads</span>
+                            </div>
+                            <div class="banner-stat">
+                                <span class="stat-value">342</span>
+                                <span class="stat-label">Online</span>
+                            </div>
+                            <div class="banner-stat">
+                                <span class="stat-value">98.7%</span>
+                                <span class="stat-label">Uptime</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Forum Cards -->
+                <div class="section-header">
+                    <h2 class="section-title">My Forum Access</h2>
+                    <span class="section-action" onclick="navigateTo('forums')">View All →</span>
+                </div>
+                <div class="forum-grid" id="dashboard-forum-grid">
+                    <!-- Injected by JS -->
+                </div>
+
+                <!-- Activity + Stats -->
+                <div class="section-header">
+                    <h2 class="section-title">Live Activity</h2>
+                </div>
+                <div class="two-col-grid">
+                    <!-- Activity Feed -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="panel-title">
+                                <span class="panel-title-dot"></span>
+                                Recent Activity
+                            </span>
+                            <span class="section-action" style="font-size:11px;">See all</span>
+                        </div>
+                        <div class="activity-list" id="activity-feed">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="panel-title">
+                                <span class="panel-title-dot"></span>
+                                Network Stats
+                            </span>
+                        </div>
+                        <div class="quick-stats">
+                            <div class="stat-card">
+                                <div class="stat-icon" style="background:rgba(184,115,51,0.15); border:1px solid var(--copper-border);">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B87333" stroke-width="2">
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-num">8,421</div>
+                                    <div class="stat-desc">Total Members</div>
+                                </div>
+                                <span class="stat-trend trend-up">+12%</span>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon" style="background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.3);">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00D4FF" stroke-width="2">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-num">1,247</div>
+                                    <div class="stat-desc">Active Threads</div>
+                                </div>
+                                <span class="stat-trend trend-up">+8%</span>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon" style="background:rgba(155,89,255,0.1); border:1px solid rgba(155,89,255,0.3);">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B59FF" stroke-width="2">
+                                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-num">54.2k</div>
+                                    <div class="stat-desc">Posts This Month</div>
+                                </div>
+                                <span class="stat-trend trend-up">+23%</span>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon" style="background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.25);">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00FF88" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-num">342</div>
+                                    <div class="stat-desc">Online Now</div>
+                                </div>
+                                <span class="stat-trend trend-down">-3%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trending Threads -->
+                <div class="section-header" style="margin-top:12px;">
+                    <h2 class="section-title">Trending Threads</h2>
+                    <span class="section-action">View all threads →</span>
+                </div>
+                <div class="panel">
+                    <div class="threads-list" id="trending-threads">
+                        <!-- Injected by JS -->
+                    </div>
+                </div>
+
+            </div><!-- /view-dashboard -->
+
+
+            <!-- ========================================================
+                 FORUMS VIEW
+            ======================================================== -->
+            <div class="view" id="view-forums">
+                <div class="section-header" style="margin-bottom:28px;">
+                    <div>
+                        <h1 style="font-family:'Exo 2',sans-serif;font-size:28px;font-weight:800;margin-bottom:6px;">My Forums</h1>
+                        <p style="font-size:14px;color:var(--text-secondary);">Access forums available to your persona role.</p>
+                    </div>
+                    <button class="btn-primary" onclick="showNewThreadModal()">+ New Thread</button>
+                </div>
+
+                <div class="forum-grid" id="forums-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));">
+                    <!-- Injected by JS -->
+                </div>
+
+                <!-- Locked Forums Section -->
+                <div id="locked-forums-section">
+                    <div class="copper-divider"></div>
+                    <div class="section-header">
+                        <h2 class="section-title" style="color:var(--text-muted);">Restricted Access</h2>
+                    </div>
+                    <div class="forum-grid" id="locked-forums-grid" style="opacity:0.45;">
+                        <!-- Injected by JS -->
+                    </div>
+                </div>
+            </div><!-- /view-forums -->
+
+
+            <!-- ========================================================
+                 FORUM DETAIL VIEW
+            ======================================================== -->
+            <div class="view" id="view-forum-detail">
+                <div class="forum-detail-header">
+                    <button class="back-btn" onclick="navigateTo('forums')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                        Back to Forums
+                    </button>
+                    <div class="forum-detail-icon" id="detail-forum-icon"></div>
+                    <div class="forum-detail-info">
+                        <div class="forum-detail-name" id="detail-forum-name"></div>
+                        <div class="forum-detail-desc" id="detail-forum-desc"></div>
+                    </div>
+                    <button class="new-thread-btn" onclick="showNewThreadModal()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        New Thread
+                    </button>
+                </div>
+
+                <div class="threads-panel">
+                    <div class="threads-toolbar">
+                        <button class="filter-btn active" onclick="setThreadFilter(this, 'all')">All</button>
+                        <button class="filter-btn" onclick="setThreadFilter(this, 'hot')">🔥 Hot</button>
+                        <button class="filter-btn" onclick="setThreadFilter(this, 'new')">✨ New</button>
+                        <button class="filter-btn" onclick="setThreadFilter(this, 'pinned')">📌 Pinned</button>
+                    </div>
+                    <div id="forum-thread-list">
+                        <!-- Injected by JS -->
+                    </div>
+                </div>
+            </div><!-- /view-forum-detail -->
+
+
+            <!-- ========================================================
+                 QUANTUM DESIGN STUDIO VIEW
+            ======================================================== -->
+            <div class="view" id="view-studio">
+                <div class="studio-header">
+                    <h1 class="studio-title">
+                        <span class="highlight" style="background: linear-gradient(135deg, var(--copper-glow), var(--copper-bright));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                            Quantum Design Studio
+                        </span>
+                    </h1>
+                    <p class="studio-subtitle">Design, simulate, and collaborate on quantum circuits and algorithms.</p>
+                </div>
+
+                <div class="studio-grid">
+                    <div class="studio-tool-card" onclick="showToast('⚛️', 'Circuit Designer', 'Opening quantum circuit designer...')">
+                        <span class="tool-badge" style="background:rgba(184,115,51,0.2);color:var(--copper-glow);border:1px solid var(--copper-border);">BETA</span>
+                        <div class="tool-icon">⚛️</div>
+                        <div class="tool-name">Circuit Designer</div>
+                        <div class="tool-desc">Drag-and-drop quantum gate builder with real-time state vector simulation.</div>
+                    </div>
+                    <div class="studio-tool-card" onclick="showToast('📊', 'Bloch Sphere', 'Opening Bloch sphere visualizer...')">
+                        <div class="tool-icon">📊</div>
+                        <div class="tool-name">Bloch Sphere Viz</div>
+                        <div class="tool-desc">Interactive 3D visualization of qubit state space and quantum transformations.</div>
+                    </div>
+                    <div class="studio-tool-card" onclick="showToast('🧮', 'Algorithm Lab', 'Opening algorithm library...')">
+                        <span class="tool-badge" style="background:rgba(0,255,136,0.1);color:var(--neon-green);border:1px solid rgba(0,255,136,0.3);">NEW</span>
+                        <div class="tool-icon">🧮</div>
+                        <div class="tool-name">Algorithm Library</div>
+                        <div class="tool-desc">Explore Grover's, Shor's, and VQE algorithms with step-by-step walkthroughs.</div>
+                    </div>
+                    <div class="studio-tool-card" onclick="showToast('🔗', 'Entanglement Map', 'Opening entanglement visualizer...')">
+                        <div class="tool-icon">🔗</div>
+                        <div class="tool-name">Entanglement Map</div>
+                        <div class="tool-desc">Visualize qubit entanglement networks and Bell state configurations.</div>
+                    </div>
+                    <div class="studio-tool-card" onclick="showToast('📡', 'Noise Simulator', 'Opening noise simulator...')">
+                        <div class="tool-icon">📡</div>
+                        <div class="tool-name">Noise Simulator</div>
+                        <div class="tool-desc">Model decoherence, gate errors, and measurement noise on quantum hardware.</div>
+                    </div>
+                    <div class="studio-tool-card" onclick="showToast('🚀', 'QASM Editor', 'Opening QASM code editor...')">
+                        <span class="tool-badge" style="background:rgba(0,212,255,0.1);color:var(--neon-blue);border:1px solid rgba(0,212,255,0.3);">PRO</span>
+                        <div class="tool-icon">🚀</div>
+                        <div class="tool-name">QASM Editor</div>
+                        <div class="tool-desc">Write and execute OpenQASM 3.0 code with syntax highlighting and debugger.</div>
+                    </div>
+                </div>
+
+                <!-- Interactive Circuit Preview -->
+                <div class="circuit-panel">
+                    <div class="circuit-toolbar">
+                        <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--text-muted);margin-right:8px;">CIRCUIT PREVIEW</span>
+                        <button class="circuit-btn" onclick="addGate('H')">H Gate</button>
+                        <button class="circuit-btn" onclick="addGate('CNOT')">CNOT</button>
+                        <button class="circuit-btn" onclick="addGate('X')">X Gate</button>
+                        <button class="circuit-btn" onclick="addGate('Z')">Z Gate</button>
+                        <button class="circuit-btn" onclick="addGate('T')">T Gate</button>
+                        <button class="circuit-btn" onclick="clearCircuit()" style="margin-left:auto;">Clear</button>
+                        <button class="circuit-btn primary" onclick="runCircuit()">▶ Run</button>
+                    </div>
+                    <div class="circuit-canvas-wrap">
+                        <canvas id="circuit-canvas" width="800" height="160"></canvas>
+                    </div>
+                </div>
+
+            </div><!-- /view-studio -->
+
+
+            <!-- ========================================================
+                 SETTINGS VIEW
+            ======================================================== -->
+            <div class="view" id="view-settings">
+                <div style="margin-bottom:28px;">
+                    <h1 style="font-family:'Exo 2',sans-serif;font-size:28px;font-weight:800;margin-bottom:6px;">Settings</h1>
+                    <p style="font-size:14px;color:var(--text-secondary);">Manage your account, preferences, and platform configuration.</p>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="settings-nav">
+                        <div class="settings-nav-item active" onclick="switchSettingsTab(this, 'profile')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                            </svg>
+                            Profile
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSettingsTab(this, 'notifications')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                            </svg>
+                            Notifications
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSettingsTab(this, 'privacy')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                            Privacy & Security
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSettingsTab(this, 'appearance')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+                            </svg>
+                            Appearance
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSettingsTab(this, 'api')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                            API & Integrations
+                        </div>
+                    </div>
+
+                    <div class="settings-panel" id="settings-panel-content">
+                        <!-- Profile Tab (default) -->
+                        <div id="settings-tab-profile">
+                            <div class="settings-section-title">Profile Settings</div>
+                            <div class="settings-section-desc">Update your public profile and personal information.</div>
+
+                            <div style="display:flex;align-items:center;gap:20px;margin-bottom:28px;padding:20px;background:var(--bg-elevated);border-radius:var(--radius-md);border:1px solid var(--border-subtle);">
+                                <div id="settings-avatar" style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;border:3px solid var(--copper-border);"></div>
+                                <div>
+                                    <div style="font-size:16px;font-weight:600;" id="settings-display-name">Alex Chen</div>
+                                    <div style="font-size:12px;color:var(--text-muted);margin-top:3px;" id="settings-role-label">Lead Quantum Engineer · Employee</div>
+                                </div>
+                                <button class="btn-secondary" style="margin-left:auto;" onclick="showToast('📸', 'Avatar', 'Photo upload coming soon.')">Change Photo</button>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Display Name</label>
+                                <input type="text" class="form-input" id="settings-name-input" value="Alex Chen">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" class="form-input" value="alex.chen@quantumconnect.io">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Job Title</label>
+                                <input type="text" class="form-input" id="settings-title-input" value="Lead Quantum Engineer">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Bio</label>
+                                <textarea class="form-input" rows="3" style="resize:vertical;">Passionate about quantum algorithm design and error correction. 7 years in the field.</textarea>
+                            </div>
+                            <div style="display:flex;gap:12px;">
+                                <button class="btn-primary" onclick="saveSettings()">Save Changes</button>
+                                <button class="btn-secondary">Cancel</button>
+                            </div>
+                        </div>
+
+                        <!-- Notifications Tab -->
+                        <div id="settings-tab-notifications" style="display:none;">
+                            <div class="settings-section-title">Notification Preferences</div>
+                            <div class="settings-section-desc">Choose how and when you receive notifications.</div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Thread Replies</div>
+                                    <div class="toggle-desc">Get notified when someone replies to your threads</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Forum Mentions</div>
+                                    <div class="toggle-desc">Notify when you're @mentioned in any forum</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">New Thread Alerts</div>
+                                    <div class="toggle-desc">Alert when new threads are posted in your forums</div>
+                                </div>
+                                <div class="toggle-switch" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Email Digest</div>
+                                    <div class="toggle-desc">Weekly email summary of activity in your forums</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Platform Announcements</div>
+                                    <div class="toggle-desc">System updates and new feature announcements</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div style="margin-top:24px;">
+                                <button class="btn-primary" onclick="saveSettings()">Save Preferences</button>
+                            </div>
+                        </div>
+
+                        <!-- Privacy Tab -->
+                        <div id="settings-tab-privacy" style="display:none;">
+                            <div class="settings-section-title">Privacy & Security</div>
+                            <div class="settings-section-desc">Control your visibility and account security settings.</div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Public Profile</div>
+                                    <div class="toggle-desc">Allow other platform members to view your profile</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Two-Factor Authentication</div>
+                                    <div class="toggle-desc">Add an extra layer of security to your account</div>
+                                </div>
+                                <div class="toggle-switch" onclick="this.classList.toggle('on');showToast('🔐','2FA','Two-factor authentication toggled.')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Activity Visibility</div>
+                                    <div class="toggle-desc">Show your online status to other members</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="form-group" style="margin-top:24px;">
+                                <label class="form-label">Change Password</label>
+                                <input type="password" class="form-input" placeholder="Current password" style="margin-bottom:8px;">
+                                <input type="password" class="form-input" placeholder="New password" style="margin-bottom:8px;">
+                                <input type="password" class="form-input" placeholder="Confirm new password">
+                            </div>
+                            <button class="btn-primary" onclick="saveSettings()">Update Security</button>
+                        </div>
+
+                        <!-- Appearance Tab -->
+                        <div id="settings-tab-appearance" style="display:none;">
+                            <div class="settings-section-title">Appearance</div>
+                            <div class="settings-section-desc">Customize the look and feel of your QuantumConnect workspace.</div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Particle Effects</div>
+                                    <div class="toggle-desc">Enable quantum particle animations in the background</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on');toggleParticles()"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Glitch Animations</div>
+                                    <div class="toggle-desc">Enable subtle glitch effects on headings</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Compact Mode</div>
+                                    <div class="toggle-desc">Reduce spacing for more content density</div>
+                                </div>
+                                <div class="toggle-switch" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div class="form-group" style="margin-top:20px;">
+                                <label class="form-label">Accent Color</label>
+                                <div style="display:flex;gap:10px;margin-top:8px;">
+                                    <div style="width:32px;height:32px;border-radius:50%;background:#B87333;cursor:pointer;border:3px solid white;" title="Copper (Default)" onclick="showToast('🎨','Theme','Copper theme active.')"></div>
+                                    <div style="width:32px;height:32px;border-radius:50%;background:#00D4FF;cursor:pointer;opacity:0.6;" title="Neon Blue" onclick="showToast('🎨','Theme','Blue theme — coming soon.')"></div>
+                                    <div style="width:32px;height:32px;border-radius:50%;background:#9B59FF;cursor:pointer;opacity:0.6;" title="Quantum Purple" onclick="showToast('🎨','Theme','Purple theme — coming soon.')"></div>
+                                    <div style="width:32px;height:32px;border-radius:50%;background:#00FF88;cursor:pointer;opacity:0.6;" title="Neon Green" onclick="showToast('🎨','Theme','Green theme — coming soon.')"></div>
+                                </div>
+                            </div>
+                            <button class="btn-primary" onclick="saveSettings()">Apply Settings</button>
+                        </div>
+
+                        <!-- API Tab -->
+                        <div id="settings-tab-api" style="display:none;">
+                            <div class="settings-section-title">API & Integrations</div>
+                            <div class="settings-section-desc">Manage API keys and third-party integrations.</div>
+                            <div style="background:var(--bg-elevated);border:1px solid var(--border-mid);border-radius:var(--radius-md);padding:16px;margin-bottom:20px;">
+                                <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;font-weight:600;">Your API Key</div>
+                                <div style="display:flex;gap:10px;align-items:center;">
+                                    <code style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--copper-glow);flex:1;word-break:break-all;">qc_live_sk_••••••••••••••••••••••••••••••••••••••••</code>
+                                    <button class="btn-secondary" style="padding:6px 14px;font-size:11px;" onclick="showToast('📋','Copied','API key copied to clipboard.')">Copy</button>
+                                </div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Slack Integration</div>
+                                    <div class="toggle-desc">Post forum notifications to your Slack workspace</div>
+                                </div>
+                                <div class="toggle-switch" onclick="this.classList.toggle('on');showToast('🔗','Slack','Slack integration toggled.')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Microsoft Teams</div>
+                                    <div class="toggle-desc">Sync discussions with Microsoft Teams channels</div>
+                                </div>
+                                <div class="toggle-switch" onclick="this.classList.toggle('on');showToast('🔗','Teams','Teams integration toggled.')"></div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Jira Sync</div>
+                                    <div class="toggle-desc">Convert forum threads to Jira issues automatically</div>
+                                </div>
+                                <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+                            </div>
+                            <div style="margin-top:24px;">
+                                <button class="btn-primary" onclick="showToast('🔑','API','Generating new API key...')">Regenerate API Key</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div><!-- /view-settings -->
+
+        </main>
+    </div>
+</div>
+
+<!-- ================================================================
+     NEW THREAD MODAL
+================================================================ -->
+<div class="modal-overlay" id="new-thread-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">Create New Thread</div>
+            <button class="modal-close" onclick="closeModal('new-thread-modal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Forum</label>
+                <select class="form-input" id="new-thread-forum" style="cursor:pointer;">
+                    <!-- Injected by JS -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Thread Title</label>
+                <input type="text" class="form-input" id="new-thread-title" placeholder="Enter a descriptive title...">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Content</label>
+                <textarea class="form-input" id="new-thread-content" rows="5" placeholder="Share your thoughts, questions, or ideas..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tags</label>
+                <input type="text" class="form-input" placeholder="e.g. quantum-gates, error-correction, VQE">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeModal('new-thread-modal')">Cancel</button>
+            <button class="btn-primary" onclick="submitNewThread()">Publish Thread</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ================================================================
+     JAVASCRIPT
+================================================================ -->
+<script>
+'use strict';
+
+/* ================================================================
+   DATA — PERSONAS
+================================================================ */
+const PERSONAS = {
+    employee: {
+        id: 'employee',
+        name: 'Alex Chen',
+        title: 'Lead Quantum Engineer',
+        role: 'Employee',
+        avatar: 'AC',
+        color: '#B87333',
+        bg: 'rgba(184,115,51,0.2)',
+        border: 'rgba(184,115,51,0.5)',
+        forumAccess: ['internal', 'partners', 'customers', 'external'],
+        greeting: 'Welcome back, Lead Quantum Engineer',
+        subtitle: 'You have full access to all forum channels. Collaborate across teams, review R&D proposals, and drive quantum innovation.',
+        eyebrow: '🔬 Internal Access Enabled',
+        stats: { forums: 4 }
+    },
+    partner: {
+        id: 'partner',
+        name: 'Sarah Volkov',
+        title: 'Solutions Architect',
+        role: 'Partner',
+        avatar: 'SV',
+        color: '#00D4FF',
+        bg: 'rgba(0,212,255,0.15)',
+        border: 'rgba(0,212,255,0.4)',
+        forumAccess: ['partners', 'external'],
+        greeting: 'Welcome back, Solutions Architect',
+        subtitle: 'Access co-solutioning forums and the Quantum Academy. Collaborate on joint ventures and supply chain integrations.',
+        eyebrow: '🤝 Partner Network Active',
+        stats: { forums: 2 }
+    },
+    customer: {
+        id: 'customer',
+        name: 'Marcus Webb',
+        title: 'Enterprise Quantum Director',
+        role: 'Customer',
+        avatar: 'MW',
+        color: '#9B59FF',
+        bg: 'rgba(155,89,255,0.15)',
+        border: 'rgba(155,89,255,0.4)',
+        forumAccess: ['customers', 'external'],
+        greeting: 'Welcome back, Enterprise Quantum Director',
+        subtitle: 'Submit feature requests, troubleshoot deployments, and connect with the Quantum Academy community.',
+        eyebrow: '💼 Client Portal Active',
+        stats: { forums: 2 }
+    },
+    student: {
+        id: 'student',
+        name: 'Priya Nair',
+        title: 'Quantum Computing MSc',
+        role: 'Student',
+        avatar: 'PN',
+        color: '#00FF88',
+        bg: 'rgba(0,255,136,0.12)',
+        border: 'rgba(0,255,136,0.3)',
+        forumAccess: ['external'],
+        greeting: 'Welcome back, Quantum Explorer',
+        subtitle: 'Access the Quantum Academy for mentorship, algorithm design challenges, and guidance from expert quantum engineers.',
+        eyebrow: '🎓 Academy Access Active',
+        stats: { forums: 1 }
+    }
+};
+
+/* ================================================================
+   DATA — FORUMS
+================================================================ */
+const FORUMS = [
+    {
+        id: 'internal',
+        tag: '[INTERNAL]',
+        name: 'Quantum Core',
+        subtitle: 'Employees Only',
+        desc: 'Proprietary R&D discussions, internal team alignment, and sensitive quantum architecture debates.',
+        icon: '🔬',
+        color: '#B87333',
+        bg: 'rgba(184,115,51,0.12)',
+        border: 'rgba(184,115,51,0.35)',
+        topColor: '#B87333',
+        threads: 248,
+        posts: 4210,
+        members: 127,
+        lastPost: '2 min ago',
+        last
